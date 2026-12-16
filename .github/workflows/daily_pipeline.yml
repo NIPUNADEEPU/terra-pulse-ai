@@ -1,0 +1,77 @@
+name: Daily Autonomous Energy Reels Pipeline
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # Runs daily at 08:30 AM IST (03:00 UTC)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run without publishing to Instagram'
+        required: false
+        default: 'false'
+      langs:
+        description: 'Space-separated language codes (e.g. en hi ar)'
+        required: false
+        default: 'en hi'
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run TERRA-PULSE AI Pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          LIPSYNC_PROVIDER: ${{ secrets.LIPSYNC_PROVIDER }}
+          LIPSYNC_API_KEY: ${{ secrets.LIPSYNC_API_KEY }}
+        run: |
+          DRY_FLAG=""
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            DRY_FLAG="--dry-run"
+          fi
+          LANGS="${{ github.event.inputs.langs || 'en hi' }}"
+          python -m src.main $DRY_FLAG --langs $LANGS
+
+      - name: Upload Run Logs, Verification Reports & DLQ
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-artifacts-${{ github.run_id }}
+          path: |
+            logs/
+            output/verification_report.json
+            dlq/
+
+      - name: Commit Updated Deduplication State
+        if: always()
+        run: |
+          git config user.name "terra-pulse-bot"
+          git config user.email "bot@terra-pulse.ai"
+          git add state/seen_stories.json logs/
+          git diff --staged --quiet || git commit -m "chore: update pipeline state & logs [run ${{ github.run_id }}]"
+          git push
