@@ -30,10 +30,10 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: Install FFmpeg
+      - name: Install FFmpeg and Noto Fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-noto
 
       - name: Install Python dependencies
         run: |
@@ -49,6 +49,7 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           LIPSYNC_PROVIDER: ${{ secrets.LIPSYNC_PROVIDER }}
           LIPSYNC_API_KEY: ${{ secrets.LIPSYNC_API_KEY }}
+          PRESENTER_IMAGE_URL: ${{ secrets.PRESENTER_IMAGE_URL }}
         run: |
           DRY_FLAG=""
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
