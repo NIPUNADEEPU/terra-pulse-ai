@@ -1,7 +1,10 @@
 {
   "seen_hashes": [
     "9470f2fbe7da0fa4",
-    "da2b324334d564ad"
+    "da2b324334d564ad",
+    "e1607a1ece00cfe4",
+    "02cae44b91ed1f16",
+    "40e22b9d7b46a809"
   ],
   "runs": [
     {
@@ -15,6 +18,14 @@
     {
       "run_id": "20261216T063927Z",
       "headline": "Uniper Secures 96 Megawatts of Storage",
+      "langs": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "run_id": "20261216T193316Z",
+      "headline": "Floating solar surges while grid limits ports",
       "langs": [
         "en",
         "hi"
