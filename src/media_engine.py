@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from tenacity import retry, stop_after_attempt, wait_exponential
 from .config import (
     PEXELS_API_KEY,
+    PIXABAY_API_KEY,
     LANGUAGE_CONFIG,
     ASSETS_DIR,
     LIPSYNC_PROVIDER,
@@ -125,33 +126,61 @@ def render_spec_card(domain: str, headline: str, metric: str, source_name: str, 
 
 
 def fetch_broll_video(queries: List[str], out_mp4: Path) -> Path:
-    if not PEXELS_API_KEY:
-        subprocess.run(
-            ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=15", str(out_mp4)],
-            check=True,
-        )
-        return out_mp4
+    if PIXABAY_API_KEY:
+        for q in queries:
+            try:
+                r = requests.get(
+                    "https://pixabay.com/api/videos/",
+                    params={"key": PIXABAY_API_KEY, "q": q, "per_page": 5, "safesearch": "true"},
+                    timeout=20,
+                )
+                r.raise_for_status()
+                for hit in r.json().get("hits", []):
+                    chosen = hit.get("videos", {}).get("medium") or hit.get("videos", {}).get("small")
+                    if chosen and chosen.get("url"):
+                        out_mp4.write_bytes(requests.get(chosen["url"], timeout=60).content)
+                        return out_mp4
+            except Exception:
+                continue
 
-    headers = {"Authorization": PEXELS_API_KEY}
-    for q in queries:
+    # Zero-key fallback: Wikimedia Commons real energy imagery + FFmpeg Ken Burns zoom
+    headers = {"User-Agent": "TerraPulseAI/1.0 (https://github.com/NIPUNADEEPU/terra-pulse-ai)"}
+    for q in queries + ["geothermal power plant", "solar battery grid"]:
         try:
             r = requests.get(
-                "https://api.pexels.com/videos/search",
+                "https://commons.wikimedia.org/w/api.php",
                 headers=headers,
-                params={"query": q, "orientation": "portrait", "per_page": 5},
+                params={
+                    "action": "query",
+                    "generator": "search",
+                    "gsrsearch": q,
+                    "gsrnamespace": 6,
+                    "gsrlimit": 5,
+                    "prop": "imageinfo",
+                    "iiprop": "url|mime",
+                    "iiurlwidth": 1280,
+                    "format": "json",
+                },
                 timeout=20,
             )
             r.raise_for_status()
-            videos = r.json().get("videos", [])
-            for v in videos:
-                hd_files = [
-                    f for f in v.get("video_files", [])
-                    if f.get("file_type") == "video/mp4" and 720 <= (f.get("width") or 0) <= 1080
-                ]
-                chosen = hd_files[0] if hd_files else v["video_files"][0]
-                data = requests.get(chosen["link"], timeout=60).content
-                out_mp4.write_bytes(data)
-                return out_mp4
+            pages = r.json().get("query", {}).get("pages", {}).values()
+            for page in pages:
+                info = (page.get("imageinfo") or [{}])[0]
+                if info.get("mime") in ("image/jpeg", "image/png"):
+                    img_url = info.get("thumburl") or info.get("url")
+                    if img_url:
+                        tmp_img = out_mp4.with_suffix(".jpg")
+                        tmp_img.write_bytes(requests.get(img_url, headers=headers, timeout=30).content)
+                        subprocess.run(
+                            [
+                                "ffmpeg", "-y", "-loop", "1", "-i", str(tmp_img),
+                                "-vf", "scale=1280:2276:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='min(zoom+0.0008,1.12)':d=375:s=1080x1920:fps=25",
+                                "-t", "15", "-pix_fmt", "yuv420p", "-c:v", "libx264", str(out_mp4),
+                            ],
+                            check=True,
+                        )
+                        return out_mp4
         except Exception:
             continue
 

@@ -15,7 +15,7 @@ for d in (OUTPUT_DIR, DLQ_DIR, LOGS_DIR, ASSETS_DIR, STATE_FILE.parent):
     d.mkdir(parents=True, exist_ok=True)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-PEXELS_API_KEY = os.getenv("PEXELS_API_KEY", "")
+PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "")
 CLOUDINARY_URL = os.getenv("CLOUDINARY_URL", "")
 IG_USER_ID = os.getenv("IG_USER_ID", "")
 IG_ACCESS_TOKEN = os.getenv("IG_ACCESS_TOKEN", "")
