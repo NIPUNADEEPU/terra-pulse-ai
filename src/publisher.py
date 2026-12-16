@@ -44,7 +44,8 @@ def _publish_ig_reel(video_url: str, caption: str) -> Dict[str, Any]:
         if code == "ERROR":
             raise RuntimeError(f"Instagram container processing error: {status_resp}")
         time.sleep(10)
-
+    else:
+        raise TimeoutError(f"Instagram container {creation_id} did not finish processing in time.")
     pub_resp = requests.post(
         f"{base}/media_publish",
         data={"creation_id": creation_id, "access_token": IG_ACCESS_TOKEN},

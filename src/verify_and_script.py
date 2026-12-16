@@ -55,7 +55,7 @@ def _generate_with_fallback(client: genai.Client, prompt: str, schema: Type[Base
                         temperature=0.2,
                     ),
                 )
-                return resp.text
+                return resp.text or ""
             except APIError as exc:
                 last_err = exc
                 if exc.code in (429, 503) and attempt == 0:

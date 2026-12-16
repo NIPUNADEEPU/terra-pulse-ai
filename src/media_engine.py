@@ -24,7 +24,7 @@ async def _tts_with_timings_async(text: str, voice: str, out_mp3: Path, timings_
     with open(out_mp3, "wb") as audio_file:
         async for chunk in communicate.stream():
             ctype = chunk.get("type")
-            if ctype == "audio":
+            if ctype == "audio" and "data" in chunk:
                 audio_file.write(chunk["data"])
             elif ctype in ("WordBoundary", "SentenceBoundary"):
                 offset = chunk.get("offset", 0) / 10_000_000
@@ -55,7 +55,21 @@ def _get_audio_duration(audio_path: Path) -> float:
 def generate_ass_subtitles(audio_path: Path, out_ass: Path) -> Path:
     timings_path = audio_path.with_suffix(".timings.json")
     data = json.loads(timings_path.read_text(encoding="utf-8")) if timings_path.exists() else {"text": "", "timings": []}
-    timings = data.get("timings", [])
+    raw_timings = data.get("timings", [])
+
+    timings: List[Dict[str, Any]] = []
+    for item in raw_timings:
+        sub_words = item["word"].split()
+        if len(sub_words) <= 1:
+            timings.append(item)
+        else:
+            dur = max(item["end"] - item["start"], 0.4) / len(sub_words)
+            for i, sw in enumerate(sub_words):
+                timings.append({
+                    "start": item["start"] + i * dur,
+                    "end": item["start"] + (i + 1) * dur,
+                    "word": sw,
+                })
 
     if not timings:
         words = data.get("text", "").split()
