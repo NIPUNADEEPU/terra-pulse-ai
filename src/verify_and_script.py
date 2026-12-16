@@ -1,20 +1,31 @@
 import json
 import re
-from typing import List, Dict, Any
+import time
+from typing import List, Dict, Any, Type
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
+from google.genai.errors import APIError
 from .config import GEMINI_API_KEY, LANGUAGE_CONFIG
+
+FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite"]
+
+
+class ClaimEvidence(BaseModel):
+    claim: str = Field(description="Specific factual statement used in the script")
+    source_name: str = Field(description="Exact outlet name from the provided sources")
+    source_url: str = Field(description="Exact URL of the supporting source")
+    supporting_quote: str = Field(description="Short verbatim phrase from the source supporting this claim")
 
 
 class VerifiedStoryPackage(BaseModel):
     domain: str = Field(description="One of: Seismic AI, Autonomous Drilling, Geothermal AI, Grid Storage")
     headline: str = Field(description="Punchy 6-8 word headline")
     key_metric: str = Field(description="Single standout metric e.g. '40% Faster' or '250 MWh'")
-    verified_claims: List[str] = Field(description="List of factual claims supported by the sources")
+    evidence_ledger: List[ClaimEvidence] = Field(description="Traceable claim-to-source evidence entries")
     corroboration_status: str = Field(description="Verified Multi-Source or Single Primary Source")
     master_script_en: str = Field(description="Engaging ~130-150 word (60s) narration script in English")
-    invariants: List[str] = Field(description="Exact numbers, units, and technical terms that must not mutate")
+    invariants: List[str] = Field(description="Exact numbers, units, company names, and technical acronyms")
     broll_queries: List[str] = Field(description="3 concise visual search phrases for Pexels B-roll")
 
 
@@ -26,50 +37,77 @@ class LocalizedScript(BaseModel):
 
 def _client() -> genai.Client:
     if not GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY is not set.")
+        raise RuntimeError("GEMINI_API_KEY is not set in .env or GitHub Secrets.")
     return genai.Client(api_key=GEMINI_API_KEY)
+
+
+def _generate_with_fallback(client: genai.Client, prompt: str, schema: Type[BaseModel]) -> str:
+    last_err: Exception | None = None
+    for model_name in FALLBACK_MODELS:
+        for attempt in range(2):
+            try:
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=schema,
+                        temperature=0.2,
+                    ),
+                )
+                return resp.text
+            except APIError as exc:
+                last_err = exc
+                if exc.code in (429, 503) and attempt == 0:
+                    time.sleep(4)
+                    continue
+                break
+    raise RuntimeError(f"All Gemini fallback models failed: {last_err}")
 
 
 def build_verified_package(cluster: List[Dict[str, Any]]) -> VerifiedStoryPackage:
     client = _client()
+    unique_sources = len({s["source"] for s in cluster})
+    corroboration_label = "Verified Multi-Source" if unique_sources >= 2 else "Single Primary Source"
+
     sources_text = "\n\n".join(
         f"Source: {s['source']}\nTitle: {s['title']}\nURL: {s['url']}\nSummary: {s['summary']}"
         for s in cluster[:4]
     )
     prompt = f"""You are an Energy Exploration AI Journalist.
 Analyze the following source articles and produce a strictly fact-checked ~60-second Reel script package.
+
 Rules:
-1. Only include claims directly supported by the provided text. Never invent numbers.
-2. Extract ALL numbers, units (MW, MWh, GW, km, %), company names, and technical acronyms into `invariants`.
-3. Keep `master_script_en` conversational, sharp, and ~130-150 words (hook -> breakthrough -> how AI works -> industry impact -> source sign-off).
+1. Every factual claim in `master_script_en` MUST appear in `evidence_ledger` with its exact `source_name`, `source_url`, and a short verbatim `supporting_quote`. Never invent numbers or claims.
+2. Set `corroboration_status` to "{corroboration_label}".
+3. Extract ALL numbers, units (MW, MWh, GW, km, %), company names, and technical acronyms into `invariants`.
+4. Keep `master_script_en` conversational, sharp, and ~130-150 words (hook -> breakthrough -> how AI works -> industry impact -> source sign-off).
 
 SOURCES:
 {sources_text}
 """
-    resp = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=VerifiedStoryPackage,
-            temperature=0.2,
-        ),
-    )
-    return VerifiedStoryPackage.model_validate_json(resp.text)
+    raw_json = _generate_with_fallback(client, prompt, VerifiedStoryPackage)
+    return VerifiedStoryPackage.model_validate_json(raw_json)
 
 
-def _check_numeric_invariants(invariants: List[str], localized_text: str) -> List[str]:
+def _check_invariants(invariants: List[str], localized_text: str) -> List[str]:
     missing = []
+    text_lower = localized_text.lower()
     for inv in invariants:
         nums = re.findall(r"\d+(?:\.\d+)?", inv)
-        for n in nums:
-            if n not in localized_text:
+        if nums:
+            if any(n not in localized_text for n in nums):
                 missing.append(inv)
-                break
+        else:
+            if inv.isascii() and len(inv) >= 2 and inv.lower() not in text_lower:
+                missing.append(inv)
     return missing
 
 
 def localize_with_invariant_lock(pkg: VerifiedStoryPackage, lang_code: str) -> LocalizedScript:
+    if lang_code not in LANGUAGE_CONFIG:
+        raise ValueError(f"Unsupported language code '{lang_code}'. Supported: {list(LANGUAGE_CONFIG.keys())}")
+
     if lang_code == "en":
         return LocalizedScript(
             language_code="en",
@@ -81,26 +119,19 @@ def localize_with_invariant_lock(pkg: VerifiedStoryPackage, lang_code: str) -> L
     lang_name = LANGUAGE_CONFIG[lang_code]["name"]
     base_prompt = f"""Translate and culturally adapt this 60-second energy tech script into {lang_name}.
 STRICT TECHNICAL INVARIANT LOCK:
-You MUST preserve every number, unit, and technical acronym in this list accurately (keep technical acronyms in Latin script if standard in {lang_name} engineering):
+You MUST preserve every number, unit, company name, and technical acronym in this list accurately (keep acronyms/proper nouns in Latin script if standard in {lang_name} engineering):
 {json.dumps(pkg.invariants)}
 
 MASTER SCRIPT (EN):
 {pkg.master_script_en}
 """
-    for attempt in range(2):
-        resp = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=base_prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=LocalizedScript,
-                temperature=0.2,
-            ),
-        )
-        loc = LocalizedScript.model_validate_json(resp.text)
-        missing = _check_numeric_invariants(pkg.invariants, loc.script_text)
+    missing: List[str] = []
+    for _ in range(2):
+        raw_json = _generate_with_fallback(client, base_prompt, LocalizedScript)
+        loc = LocalizedScript.model_validate_json(raw_json)
+        missing = _check_invariants(pkg.invariants, loc.script_text)
         if not missing:
             return loc
-        base_prompt += f"\nCORRECTION REQUIRED: Previous output dropped these invariants: {missing}. Fix them."
+        base_prompt += f"\nCORRECTION REQUIRED: Previous output dropped/altered these invariants: {missing}. Preserve them verbatim."
 
     raise ValueError(f"Technical Invariant Lock failed for {lang_code}: dropped {missing}")

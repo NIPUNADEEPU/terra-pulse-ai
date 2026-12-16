@@ -4,7 +4,14 @@ from datetime import datetime, timezone
 from .config import OUTPUT_DIR, LOGS_DIR
 from .ingest import fetch_candidate_stories, cluster_corroborating_sources, load_state, save_state
 from .verify_and_script import build_verified_package, localize_with_invariant_lock
-from .media_engine import generate_tts, generate_ass_subtitles, render_spec_card, fetch_broll_video, compose_vertical_reel
+from .media_engine import (
+    generate_lipsync_presenter,
+    generate_tts,
+    generate_ass_subtitles,
+    render_spec_card,
+    fetch_broll_video,
+    compose_vertical_reel,
+)
 from .publisher import publish_with_dlq
 
 
@@ -29,6 +36,10 @@ def main() -> None:
         return
 
     clusters = cluster_corroborating_sources(candidates)
+    if not clusters:
+        log_event(log_path, {"step": "cluster", "status": "no_matching_clusters"})
+        return
+
     top_cluster = clusters[0]
     pkg = build_verified_package(top_cluster)
 
@@ -45,8 +56,9 @@ def main() -> None:
         loc = localize_with_invariant_lock(pkg, lang)
         audio_mp3 = generate_tts(loc.script_text, lang, OUTPUT_DIR / f"{run_id}_{lang}.mp3")
         ass_sub = generate_ass_subtitles(audio_mp3, OUTPUT_DIR / f"{run_id}_{lang}.ass")
+        presenter_mp4 = generate_lipsync_presenter(audio_mp3, OUTPUT_DIR / f"{run_id}_{lang}_presenter.mp4")
         final_mp4 = compose_vertical_reel(
-            broll_mp4, audio_mp3, ass_sub, spec_png, OUTPUT_DIR / f"{run_id}_{lang}_reel.mp4"
+            broll_mp4, audio_mp3, ass_sub, spec_png, OUTPUT_DIR / f"{run_id}_{lang}_reel.mp4", presenter_mp4
         )
         log_event(log_path, {"step": "render", "lang": lang, "file": str(final_mp4)})
 

@@ -6,6 +6,5 @@ pydantic>=2.7.0
 python-dotenv>=1.0.1
 tenacity>=8.2.3
 edge-tts>=6.1.12
-openai-whisper>=20231117
 Pillow>=10.3.0
 cloudinary>=1.40.0
