@@ -1,4 +1,24 @@
 {
-  "seen_hashes": [],
-  "runs": []
+  "seen_hashes": [
+    "9470f2fbe7da0fa4",
+    "da2b324334d564ad"
+  ],
+  "runs": [
+    {
+      "run_id": "20261216T060945Z",
+      "headline": "Unlocking Standalone Utility Scale Grid Storage",
+      "langs": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "run_id": "20261216T063927Z",
+      "headline": "Uniper Secures 96 Megawatts of Storage",
+      "langs": [
+        "en",
+        "hi"
+      ]
+    }
+  ]
 }

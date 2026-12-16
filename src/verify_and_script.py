@@ -98,8 +98,9 @@ def _check_invariants(invariants: List[str], localized_text: str) -> List[str]:
         if nums:
             if any(n not in localized_text for n in nums):
                 missing.append(inv)
-        else:
-            if inv.isascii() and len(inv) >= 2 and inv.lower() not in text_lower:
+        elif any(c.isupper() for c in inv) and sum(c.isupper() for c in inv) >= 2:
+            # Lock uppercase technical acronyms/units (e.g., AI, GW, MWh, EGS, NVIDIA)
+            if inv.isascii() and inv.lower() not in text_lower:
                 missing.append(inv)
     return missing
 
