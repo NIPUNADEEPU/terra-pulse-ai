@@ -1,0 +1,7 @@
+{"ts": "20261217T092130Z", "step": "start", "dry_run": false, "langs": ["en", "hi"]}
+{"step": "verify", "headline": "Chery Expands Into AI And Grid Storage", "status": "Single Primary Source"}
+{"step": "render", "lang": "en", "file": "/home/runner/work/terra-pulse-ai/terra-pulse-ai/output/20261217T092130Z_en_reel.mp4"}
+{"step": "publish", "lang": "en", "result": {"status": "published", "ig_response": {"id": "18400777246167861"}, "public_url": "https://res.cloudinary.com/sdngdcah/video/upload/v1797499334/tcf69l6bejic9kmepkfv.mp4"}}
+{"step": "render", "lang": "hi", "file": "/home/runner/work/terra-pulse-ai/terra-pulse-ai/output/20261217T092130Z_hi_reel.mp4"}
+{"step": "publish", "lang": "hi", "result": {"status": "published", "ig_response": {"id": "18138585232779641"}, "public_url": "https://res.cloudinary.com/sdngdcah/video/upload/v1797499484/xpve9qazwgfthsi9gmxy.mp4"}}
+{"step": "complete", "run_id": "20261217T092130Z"}
