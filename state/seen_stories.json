@@ -6,7 +6,8 @@
     "02cae44b91ed1f16",
     "40e22b9d7b46a809",
     "4c93ba3fc56b51c3",
-    "a883c638f5f370da"
+    "a883c638f5f370da",
+    "b7d41563e0e6df3b"
   ],
   "runs": [
     {
@@ -44,6 +45,14 @@
     {
       "run_id": "20261218T091146Z",
       "headline": "DamBreakNet AI Maps Dam Floods Instantly",
+      "langs": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "run_id": "20261219T085503Z",
+      "headline": "Data Centers Fueling Off-Grid Gas Boom",
       "langs": [
         "en",
         "hi"
