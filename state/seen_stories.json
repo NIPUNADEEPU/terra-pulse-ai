@@ -7,7 +7,8 @@
     "40e22b9d7b46a809",
     "4c93ba3fc56b51c3",
     "a883c638f5f370da",
-    "b7d41563e0e6df3b"
+    "b7d41563e0e6df3b",
+    "85b2fbdc64f92ed7"
   ],
   "runs": [
     {
@@ -53,6 +54,14 @@
     {
       "run_id": "20261219T085503Z",
       "headline": "Data Centers Fueling Off-Grid Gas Boom",
+      "langs": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "run_id": "20261220T090109Z",
+      "headline": "Fervo Secures Billions For Geothermal Expansion",
       "langs": [
         "en",
         "hi"
