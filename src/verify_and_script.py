@@ -8,7 +8,7 @@ from google.genai import types
 from google.genai.errors import APIError
 from .config import GEMINI_API_KEY, LANGUAGE_CONFIG
 
-FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite"]
+FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
 
 
 class ClaimEvidence(BaseModel):
@@ -42,9 +42,9 @@ def _client() -> genai.Client:
 
 
 def _generate_with_fallback(client: genai.Client, prompt: str, schema: Type[BaseModel]) -> str:
-    last_err: Exception | None = None
+    errors: List[str] = []
     for model_name in FALLBACK_MODELS:
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 resp = client.models.generate_content(
                     model=model_name,
@@ -57,12 +57,14 @@ def _generate_with_fallback(client: genai.Client, prompt: str, schema: Type[Base
                 )
                 return resp.text or ""
             except APIError as exc:
-                last_err = exc
-                if exc.code in (429, 503) and attempt == 0:
-                    time.sleep(4)
+                msg = f"{model_name} (attempt {attempt + 1}): {exc}"
+                errors.append(msg)
+                print(f"[warn] {msg}", flush=True)
+                if exc.code in (429, 503) and attempt < 2:
+                    time.sleep(5 * (attempt + 1))
                     continue
                 break
-    raise RuntimeError(f"All Gemini fallback models failed: {last_err}")
+    raise RuntimeError("All Gemini fallback models failed:\n" + "\n".join(errors))
 
 
 def build_verified_package(cluster: List[Dict[str, Any]]) -> VerifiedStoryPackage:
