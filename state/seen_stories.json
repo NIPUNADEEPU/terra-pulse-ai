@@ -10,7 +10,8 @@
     "b7d41563e0e6df3b",
     "85b2fbdc64f92ed7",
     "d93295d88f5ce8da",
-    "1f35e0b5c5446d08"
+    "1f35e0b5c5446d08",
+    "927129ce37e77eb3"
   ],
   "runs": [
     {
@@ -80,6 +81,14 @@
     {
       "run_id": "20261222T095401Z",
       "headline": "Neptun Deep Project Drilling Nears Production",
+      "langs": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "run_id": "20261223T093714Z",
+      "headline": "New Graph Neural Network Revolutionizes Ground-Motion Prediction",
       "langs": [
         "en",
         "hi"
