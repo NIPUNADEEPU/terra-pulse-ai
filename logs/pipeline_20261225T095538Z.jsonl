@@ -1,0 +1,7 @@
+{"ts": "20261225T095538Z", "step": "start", "dry_run": false, "langs": ["en", "hi"]}
+{"step": "verify", "headline": "Neural Inversion Transforms Subsurface Water Imaging", "status": "Single Primary Source"}
+{"step": "render", "lang": "en", "file": "/home/runner/work/terra-pulse-ai/terra-pulse-ai/output/20261225T095538Z_en_reel.mp4"}
+{"step": "publish", "lang": "en", "result": {"status": "quarantined_dlq", "error": "400 Client Error: Bad Request for url: https://graph.facebook.com/v21.0/17841424154106075/media", "dlq_path": "/home/runner/work/terra-pulse-ai/terra-pulse-ai/dlq/20261225T095538Z_en_reel.mp4"}}
+{"step": "render", "lang": "hi", "file": "/home/runner/work/terra-pulse-ai/terra-pulse-ai/output/20261225T095538Z_hi_reel.mp4"}
+{"step": "publish", "lang": "hi", "result": {"status": "quarantined_dlq", "error": "400 Client Error: Bad Request for url: https://graph.facebook.com/v21.0/17841424154106075/media", "dlq_path": "/home/runner/work/terra-pulse-ai/terra-pulse-ai/dlq/20261225T095538Z_hi_reel.mp4"}}
+{"step": "complete", "run_id": "20261225T095538Z"}
