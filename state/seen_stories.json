@@ -17,7 +17,8 @@
     "edac9a863f6daa75",
     "b2180f9407830b27",
     "706c099ef70e736d",
-    "248a1c8e8aae848a"
+    "248a1c8e8aae848a",
+    "c4421e8d16061d03"
   ],
   "runs": [
     {
@@ -135,6 +136,14 @@
     {
       "run_id": "20261229T102859Z",
       "headline": "US DOE Proposes Grid Equipment Import Restrictions",
+      "langs": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "run_id": "20261231T101444Z",
+      "headline": "India Solar Additions Surge Twenty Eight Percent",
       "langs": [
         "en",
         "hi"
