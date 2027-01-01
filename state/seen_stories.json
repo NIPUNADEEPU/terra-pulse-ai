@@ -18,7 +18,8 @@
     "b2180f9407830b27",
     "706c099ef70e736d",
     "248a1c8e8aae848a",
-    "c4421e8d16061d03"
+    "c4421e8d16061d03",
+    "b8221c861371085f"
   ],
   "runs": [
     {
@@ -144,6 +145,14 @@
     {
       "run_id": "20261231T101444Z",
       "headline": "India Solar Additions Surge Twenty Eight Percent",
+      "langs": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "run_id": "20270101T104400Z",
+      "headline": "Unlocking Uncertainty in Seismic AI Models",
       "langs": [
         "en",
         "hi"
